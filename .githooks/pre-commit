@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+if git diff --cached --quiet; then
+  exit 0
+fi
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+"$ROOT_DIR/scripts/update-cache-version.sh"
+git add "$ROOT_DIR/index.html" "$ROOT_DIR/version.json"

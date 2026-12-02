@@ -5,6 +5,51 @@
 (function () {
   'use strict';
 
+  // ── Cache Busting / Auto-Update Check ───────────────────────
+  async function checkForSiteUpdate() {
+    if (window.location.protocol === 'file:') return;
+
+    const meta = document.querySelector('meta[name="app-version"]');
+    const currentVersion = meta ? meta.getAttribute('content') : null;
+    if (!currentVersion) return;
+
+    try {
+      const res = await fetch(`version.json?t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache' }
+      });
+      if (!res.ok) return;
+
+      const data = await res.json();
+      const remoteVersion = data && data.version ? String(data.version) : null;
+
+      if (remoteVersion && remoteVersion !== currentVersion) {
+        let lastReloaded = null;
+        try {
+          lastReloaded = sessionStorage.getItem('rkm_reloaded_version');
+        } catch (_) {}
+
+        if (lastReloaded === remoteVersion) return;
+
+        try {
+          sessionStorage.setItem('rkm_reloaded_version', remoteVersion);
+        } catch (_) {}
+
+        await fetch(window.location.href, { cache: 'reload' }).catch(() => {});
+        window.location.reload();
+      }
+    } catch (_) {
+      // Ignore network/offline errors silently
+    }
+  }
+
+  checkForSiteUpdate();
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      checkForSiteUpdate();
+    }
+  });
+
   // ── Feature-detect Popover API & Load Polyfill Conditionally ──
   if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
     import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
