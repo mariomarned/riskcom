@@ -8,7 +8,7 @@
   <meta name="robots" content="index, follow" />
   <meta name="author" content="RISKCOM - RKM" />
   <meta name="theme-color" content="#09090b" />
-  <meta name="app-version" content="20261202024926" />
+  <meta name="app-version" content="20261208235238" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -29,9 +29,9 @@
   <meta name="twitter:description" content="Soluciones corporativas B2B en gestión de riesgos, crisis, continuidad operacional y software ADMIRISK en Colombia." />
   <meta name="twitter:image" content="https://www.riskcom.com/assets/logo/RKM4.png" />
 
-  <link rel="stylesheet" href="styles.css?v=20261202024926" />
-  <link rel="icon" type="image/png" href="assets/logo/RKMfav.png?v=20261202024926" />
-  <link rel="apple-touch-icon" href="assets/logo/RKMfav.png?v=20261202024926" />
+  <link rel="stylesheet" href="styles.css?v=20261208235238" />
+  <link rel="icon" type="image/png" href="assets/logo/RKMfav.png?v=20261208235238" />
+  <link rel="apple-touch-icon" href="assets/logo/RKMfav.png?v=20261208235238" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=Wix+Madefor+Display:wght@500;600;700;800&family=Wix+Madefor+Text:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -69,6 +69,7 @@
   </script>
 </head>
 <body>
+  <a href="#contenido-principal" class="skip-link visually-hidden">Saltar al contenido principal</a>
 
   <!-- ═══════════════════════════════════════════
        BARRA SUPERIOR EJECUTIVA + MENÚ PRINCIPAL
@@ -152,11 +153,14 @@
               <!-- Audio presentación -->
               <div class="audio-player" id="audioPlayer">
                 <audio id="introAudio" src="assets/Audios/Inicio.m4a" preload="none"></audio>
-                <button class="audio-btn" id="audioBtn" type="button" aria-label="Reproducir audio de presentación">
+                <button class="audio-btn" id="audioBtn" type="button" aria-label="Reproducir audio de presentación" aria-pressed="false">
                   <i class="fa-solid fa-volume-high" id="audioIcon" aria-hidden="true"></i>
                 </button>
                 <div class="audio-info">
-                  <span class="audio-label">Presentación RISKCOM</span>
+                  <div class="audio-label-row">
+                    <span class="audio-label">Presentación RISKCOM</span>
+                    <span class="audio-time" id="audioTime" aria-hidden="true">0:00</span>
+                  </div>
                   <div class="audio-progress-wrap">
                     <div class="audio-progress-bar" id="audioProgressBar"></div>
                   </div>
@@ -164,7 +168,7 @@
               </div>
             </div>
 
-            <h1 class="fs-title">
+            <h1 class="fs-title" id="contenido-principal" tabindex="-1">
               Su aliado estratégico en <span class="text-gradient-brand">Gestión de Riesgos, Crisis y Continuidad</span>
             </h1>
 
@@ -192,7 +196,7 @@
               <img src="assets/logo/riskcom-white.png" alt="Logo RISKCOM" class="hero-logo" width="140" height="38" loading="eager" />
               <span class="partner-tag">Continuidad &amp; Rentabilidad</span>
             </div>
-            <h3>¿Por qué las empresas nos eligen como su socio de riesgos?</h3>
+            <h2 class="partner-card-heading">¿Por qué las empresas nos eligen como su socio de riesgos?</h2>
             <ul class="partner-checklist">
               <li>
                 <span class="check-icon orange"><i class="fas fa-scale-balanced" aria-hidden="true"></i></span>
@@ -209,7 +213,7 @@
                 </div>
               </li>
               <li>
-                <span class="check-icon orange"><i class="fas fa- diagram-project fa-sitemap" aria-hidden="true"></i></span>
+                <span class="check-icon orange"><i class="fas fa-sitemap" aria-hidden="true"></i></span>
                 <div>
                   <strong>Cobertura Integral en Comercio</strong>
                   <p>Protección articulada de personas, activos, cadena logística y reputación de marca.</p>
@@ -241,11 +245,14 @@
           <!-- Audio Quiénes Somos -->
           <div class="audio-player" id="audioPlayerAbout">
             <audio id="aboutAudio" src="assets/Audios/quienessomos.m4a" preload="none"></audio>
-            <button class="audio-btn" id="audioBtnAbout" type="button" aria-label="Reproducir audio de Quiénes Somos">
+            <button class="audio-btn" id="audioBtnAbout" type="button" aria-label="Reproducir audio de Quiénes Somos" aria-pressed="false">
               <i class="fa-solid fa-volume-high" id="audioIconAbout" aria-hidden="true"></i>
             </button>
             <div class="audio-info">
-              <span class="audio-label">Audio Quiénes Somos</span>
+              <div class="audio-label-row">
+                <span class="audio-label">Audio Quiénes Somos</span>
+                <span class="audio-time" id="audioTimeAbout" aria-hidden="true">0:00</span>
+              </div>
               <div class="audio-progress-wrap">
                 <div class="audio-progress-bar" id="audioProgressBarAbout"></div>
               </div>
@@ -349,6 +356,7 @@
             <button type="button" class="filter-pill" data-filter="riesgos" aria-pressed="false">Riesgos, Crisis y Auditoría (8)</button>
             <button type="button" class="filter-pill" data-filter="talento" aria-pressed="false">Talento y Formación (4)</button>
           </div>
+          <p class="solutions-count" id="solutionsCount" role="status" aria-live="polite">Mostrando 15 de 15 soluciones</p>
         </div>
 
         <div class="solutions-accordion" id="solutionsAccordion">
@@ -730,8 +738,8 @@
             src="assets/images/admirisk-dashboard.png"
             alt="Panel de control y matriz de riesgos del software ADMIRISK"
             class="admirisk-mockup-img"
-            width="1200"
-            height="580"
+            width="1024"
+            height="482"
             loading="lazy"
             decoding="async"
           />
@@ -903,30 +911,99 @@
               <i class="fas fa-envelope" aria-hidden="true"></i>
               <div>
                 <h4>Correo Corporativo</h4>
-                <p>info@riskcom.com</p>
+                <p><a href="mailto:info@riskcom.com" class="contact-link">info@riskcom.com</a></p>
               </div>
             </div>
           </div>
 
-          <form class="contact-form">
+          <form class="contact-form" id="contactForm" novalidate>
+            <div id="formErrorSummary" class="form-error-summary" role="alert" tabindex="-1" hidden>
+              <h3 id="formErrorSummaryTitle">Por favor corrija los siguientes campos:</h3>
+              <ul id="formErrorSummaryList"></ul>
+            </div>
+
             <div class="form-row">
               <div class="form-group">
                 <label for="nombre">Nombre y Cargo</label>
-                <input type="text" id="nombre" placeholder="Ej. Carlos Mendoza - Director de Operaciones" required />
+                <input
+                  type="text"
+                  id="nombre"
+                  name="nombre"
+                  autocomplete="name"
+                  minlength="3"
+                  placeholder="Ej. Carlos Mendoza - Director de Operaciones"
+                  data-error="nombre-error"
+                  required
+                />
+                <div id="nombre-error" class="error-msg">
+                  <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                  <span>Error: Ingrese su nombre y cargo (mínimo 3 caracteres).</span>
+                </div>
               </div>
               <div class="form-group">
                 <label for="empresa">Empresa / Organización</label>
-                <input type="text" id="empresa" placeholder="Nombre de su empresa" required />
+                <input
+                  type="text"
+                  id="empresa"
+                  name="empresa"
+                  autocomplete="organization"
+                  minlength="2"
+                  placeholder="Nombre de su empresa"
+                  data-error="empresa-error"
+                  required
+                />
+                <div id="empresa-error" class="error-msg">
+                  <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                  <span>Error: Ingrese el nombre de su empresa u organización.</span>
+                </div>
               </div>
             </div>
             <div class="form-group">
               <label for="email">Correo Electrónico Corporativo</label>
-              <input type="email" id="email" placeholder="nombre@suempresa.com" required />
+              <span id="email-hint" class="form-hint">Formato esperado: nombre@suempresa.com</span>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                autocomplete="email"
+                inputmode="email"
+                placeholder="nombre@suempresa.com"
+                aria-describedby="email-hint"
+                data-error="email-error"
+                required
+              />
+              <div id="email-error" class="error-msg">
+                <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                <span>Error: Ingrese un correo electrónico válido (ej. nombre@suempresa.com).</span>
+              </div>
             </div>
             <div class="form-group">
               <label for="mensaje">¿Cómo podemos apoyar a su organización?</label>
-              <textarea id="mensaje" rows="4" placeholder="Cuéntenos brevemente sus necesidades en gestión de riesgos, pérdidas o continuidad..." required></textarea>
+              <span id="mensaje-hint" class="form-hint">Indique brevemente su sector o requerimiento principal (mínimo 10 caracteres).</span>
+              <textarea
+                id="mensaje"
+                name="mensaje"
+                rows="4"
+                minlength="10"
+                placeholder="Cuéntenos brevemente sus necesidades en gestión de riesgos, pérdidas o continuidad..."
+                aria-describedby="mensaje-hint"
+                data-error="mensaje-error"
+                required
+              ></textarea>
+              <div id="mensaje-error" class="error-msg">
+                <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                <span>Error: Describa brevemente su necesidad (mínimo 10 caracteres).</span>
+              </div>
             </div>
+
+            <div id="formSuccessBanner" class="form-success-banner" role="status" aria-live="polite" hidden>
+              <i class="fas fa-circle-check" aria-hidden="true"></i>
+              <div>
+                <strong>Solicitud recibida correctamente</strong>
+                <p>Gracias por contactar a RISKCOM. Nuestro equipo directivo revisará su mensaje a la brevedad.</p>
+              </div>
+            </div>
+
             <button type="submit" class="btn-primary btn-full">
               <i class="fas fa-paper-plane" aria-hidden="true"></i> Enviar Solicitud Corporativa
             </button>
@@ -959,6 +1036,6 @@
 
   </main>
 
-  <script src="main.js?v=20261202024926" defer></script>
+  <script src="main.js?v=20261208235238" defer></script>
 </body>
 </html>

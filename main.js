@@ -131,27 +131,51 @@
   }
 
   // ── Audio Players (Inicio y Quiénes Somos) ──────────────────
+  function formatMediaTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${String(secs).padStart(2, '0')}`;
+  }
+
   function createAudioPlayer(config) {
     const audio    = document.getElementById(config.audioId);
     const btn      = document.getElementById(config.btnId);
     const icon     = document.getElementById(config.iconId);
     const progress = document.getElementById(config.progressId);
     const player   = document.getElementById(config.playerId);
+    const timeEl   = config.timeId ? document.getElementById(config.timeId) : null;
 
     if (!audio || !btn || !icon || !progress) return null;
 
+    const baseLabel = config.baseLabel || 'audio';
+
     function setIcon(playing) {
       icon.className = playing ? 'fa-solid fa-pause' : 'fa-solid fa-volume-high';
+      btn.setAttribute('aria-pressed', String(playing));
+      btn.setAttribute('aria-label', playing ? `Pausar ${baseLabel}` : `Reproducir ${baseLabel}`);
     }
+
+    audio.addEventListener('loadedmetadata', () => {
+      if (timeEl && audio.duration) {
+        timeEl.textContent = `0:00 / ${formatMediaTime(audio.duration)}`;
+      }
+    });
 
     audio.addEventListener('timeupdate', () => {
       if (!audio.duration) return;
       progress.style.width = (audio.currentTime / audio.duration * 100) + '%';
+      if (timeEl) {
+        timeEl.textContent = `${formatMediaTime(audio.currentTime)} / ${formatMediaTime(audio.duration)}`;
+      }
     });
 
     audio.addEventListener('ended', () => {
       setIcon(false);
       progress.style.width = '0%';
+      if (timeEl) {
+        timeEl.textContent = audio.duration ? `0:00 / ${formatMediaTime(audio.duration)}` : '0:00';
+      }
       if (player) player.classList.remove('audio-waiting');
     });
 
@@ -165,6 +189,9 @@
       audio.pause();
       audio.currentTime = 0;
       progress.style.width = '0%';
+      if (timeEl) {
+        timeEl.textContent = audio.duration ? `0:00 / ${formatMediaTime(audio.duration)}` : '0:00';
+      }
       setIcon(false);
       if (player) player.classList.remove('audio-waiting');
     }
@@ -195,7 +222,9 @@
     btnId: 'audioBtn',
     iconId: 'audioIcon',
     progressId: 'audioProgressBar',
-    playerId: 'audioPlayer'
+    playerId: 'audioPlayer',
+    timeId: 'audioTime',
+    baseLabel: 'audio de presentación'
   });
 
   const aboutPlayer = createAudioPlayer({
@@ -203,7 +232,9 @@
     btnId: 'audioBtnAbout',
     iconId: 'audioIconAbout',
     progressId: 'audioProgressBarAbout',
-    playerId: 'audioPlayerAbout'
+    playerId: 'audioPlayerAbout',
+    timeId: 'audioTimeAbout',
+    baseLabel: 'audio de Quiénes Somos'
   });
 
   function stopAllAudios() {
@@ -475,9 +506,11 @@
   // ── Acordeón de Soluciones (Filtros por categoría) ──────────
   const solutionsAccordion = document.getElementById('solutionsAccordion');
   const filterPills = document.querySelectorAll('.filter-pill');
+  const solutionsCount = document.getElementById('solutionsCount');
 
   if (solutionsAccordion) {
     const solutionItems = Array.from(solutionsAccordion.querySelectorAll('.solution-item'));
+    const totalCount = solutionItems.length;
 
     filterPills.forEach(pill => {
       pill.addEventListener('click', () => {
@@ -488,11 +521,17 @@
           p.setAttribute('aria-pressed', String(isActive));
         });
 
+        let visibleCount = 0;
         solutionItems.forEach(item => {
           const match = filter === 'all' || item.dataset.category === filter;
           item.hidden = !match;
-          if (!match) item.open = false;
+          if (match) visibleCount += 1;
+          else item.open = false;
         });
+
+        if (solutionsCount) {
+          solutionsCount.textContent = `Mostrando ${visibleCount} de ${totalCount} soluciones`;
+        }
       });
     });
   }
@@ -572,29 +611,188 @@
     headingParts.forEach(el => headingObserver.observe(el));
   }
 
-  // ── Contact form ───────────────────────────────────────────
-  const form = document.querySelector('.contact-form');
+  // ── Contact form (Validación accesible + Resumen de errores) ─
+  const form = document.getElementById('contactForm') || document.querySelector('.contact-form');
 
   if (form) {
+    const errorSummary = document.getElementById('formErrorSummary');
+    const errorSummaryList = document.getElementById('formErrorSummaryList');
+    const successBanner = document.getElementById('formSuccessBanner');
+    const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
+    const dirtyState = new WeakMap();
+    const flagged = new WeakSet();
+    const announced = new WeakSet();
+
+    const announcer = document.createElement('div');
+    announcer.setAttribute('aria-live', 'polite');
+    announcer.classList.add('visually-hidden');
+    document.body.append(announcer);
+    let announceTimer;
+    let announcedField;
+
+    const linkError = (el, shown) => {
+      const errorId = el.dataset.error;
+      if (!errorId) return;
+      const ids = (el.getAttribute('aria-describedby') || '')
+        .split(/\s+/)
+        .filter((id) => id && id !== errorId);
+      if (shown) ids.push(errorId);
+      if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+      else el.removeAttribute('aria-describedby');
+    };
+
+    const spokenText = (node) => {
+      const copy = node.cloneNode(true);
+      copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+      return copy.textContent.replace(/\s+/g, ' ').trim();
+    };
+
+    const announceError = (el) => {
+      const error = document.getElementById(el.dataset.error);
+      if (!error) return;
+      const label = el.labels?.[0] ? `${spokenText(el.labels[0])}: ` : '';
+      clearTimeout(announceTimer);
+      announcer.textContent = '';
+      announcedField = el;
+      announceTimer = setTimeout(() => {
+        announcer.textContent = label + spokenText(error);
+      }, 500);
+    };
+
+    const syncAria = (el, announce = false, forceInvalidState = false) => {
+      if (!el.matches?.('input, select, textarea')) return;
+
+      let invalid = false;
+      if (supportsUserInvalid) {
+        invalid = el.matches(':user-invalid');
+        if (forceInvalidState && !el.validity.valid) {
+          invalid = true;
+          el.classList.add('user-invalid-fallback');
+          el.classList.remove('user-valid-fallback');
+        } else if (el.validity.valid) {
+          el.classList.remove('user-invalid-fallback');
+        }
+      } else {
+        const state = dirtyState.get(el);
+        const shouldShow = forceInvalidState || (state && state.hasBlurred && state.hasInteracted);
+        if (shouldShow) {
+          const isValid = el.validity.valid;
+          el.classList.toggle('user-invalid-fallback', !isValid);
+          el.classList.toggle('user-valid-fallback', isValid);
+          invalid = !isValid;
+        }
+      }
+
+      if (invalid) {
+        if (announce && !announced.has(el)) {
+          announceError(el);
+          announced.add(el);
+        }
+        el.setAttribute('aria-invalid', 'true');
+        linkError(el, true);
+        flagged.add(el);
+      } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+        el.setAttribute('aria-invalid', 'false');
+        linkError(el, false);
+        flagged.delete(el);
+        announced.delete(el);
+        if (announcedField === el) {
+          clearTimeout(announceTimer);
+          announcer.textContent = '';
+        }
+      }
+    };
+
+    const fields = Array.from(form.querySelectorAll('input, select, textarea'));
+    fields.forEach((el) => syncAria(el));
+
+    form.addEventListener('blur', (e) => {
+      const target = e.target;
+      if (!target.matches?.('input, select, textarea')) return;
+      const state = dirtyState.get(target) || { hasInteracted: false, hasBlurred: false };
+      state.hasBlurred = true;
+      dirtyState.set(target, state);
+      syncAria(target, true);
+    }, true);
+
+    form.addEventListener('input', (e) => {
+      const target = e.target;
+      if (!target.matches?.('input, select, textarea')) return;
+      const state = dirtyState.get(target) || { hasInteracted: false, hasBlurred: false };
+      state.hasInteracted = true;
+      dirtyState.set(target, state);
+      if (target.hasAttribute('aria-invalid')) {
+        syncAria(target);
+      }
+      if (successBanner && !successBanner.hidden) {
+        successBanner.hidden = true;
+      }
+    });
+
+    form.addEventListener('reset', () => {
+      setTimeout(() => {
+        fields.forEach((el) => {
+          dirtyState.delete(el);
+          el.classList.remove('user-invalid-fallback', 'user-valid-fallback');
+          syncAria(el);
+        });
+      });
+    });
+
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const btn = form.querySelector('.btn-primary');
+      if (successBanner) successBanner.hidden = true;
+
+      const invalidFields = fields.filter((el) => !el.validity.valid);
+
+      if (invalidFields.length > 0) {
+        invalidFields.forEach((el) => {
+          dirtyState.set(el, { hasInteracted: true, hasBlurred: true });
+          announced.add(el);
+          syncAria(el, false, true);
+        });
+
+        if (errorSummary && errorSummaryList) {
+          errorSummaryList.innerHTML = '';
+          invalidFields.forEach((el) => {
+            const li = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = `#${el.id}`;
+            const errorEl = el.dataset.error ? document.getElementById(el.dataset.error) : null;
+            const labelText = el.labels?.[0] ? spokenText(el.labels[0]) : el.name;
+            const errorText = errorEl ? spokenText(errorEl).replace(/^Error:\s*/i, '') : el.validationMessage;
+            link.textContent = `${labelText}: ${errorText}`;
+            link.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              el.focus();
+            });
+            li.appendChild(link);
+            errorSummaryList.appendChild(li);
+          });
+          errorSummary.hidden = false;
+          errorSummary.focus();
+        } else {
+          invalidFields[0].focus();
+        }
+        return;
+      }
+
+      if (errorSummary) errorSummary.hidden = true;
+
+      const btn = form.querySelector('button[type="submit"], .btn-primary');
       const original = btn.innerHTML;
 
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando solicitud…';
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Enviando solicitud…';
       btn.disabled = true;
 
       setTimeout(() => {
-        btn.innerHTML = '<i class="fas fa-check"></i> Solicitud recibida';
-        btn.style.background = 'var(--brand-green-dark)';
-
-        setTimeout(() => {
-          btn.innerHTML = original;
-          btn.disabled = false;
-          btn.style.background = '';
-          form.reset();
-        }, 3000);
-      }, 1400);
+        btn.innerHTML = original;
+        btn.disabled = false;
+        form.reset();
+        if (successBanner) {
+          successBanner.hidden = false;
+        }
+      }, 900);
     });
   }
 
