@@ -556,8 +556,10 @@
             source.removeAttribute('data-src');
             needsLoad = true;
           });
-          if (needsLoad) {
+          if (video.preload === 'none') {
             video.preload = 'metadata';
+          }
+          if (needsLoad && video.readyState === 0) {
             video.load();
           }
         } else if (!video.paused) {
