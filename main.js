@@ -534,6 +534,37 @@
         }
       });
     });
+
+    // Carga diferida de videos de servicio al desplegar y pausa automática al cerrar
+    solutionItems.forEach(item => {
+      const video = item.querySelector('.solution-video');
+      if (!video) return;
+
+      video.addEventListener('play', () => {
+        stopAllAudios();
+      });
+
+      item.addEventListener('toggle', () => {
+        if (item.open) {
+          if (video.dataset.poster && !video.getAttribute('poster')) {
+            video.setAttribute('poster', video.dataset.poster);
+            delete video.dataset.poster;
+          }
+          let needsLoad = false;
+          video.querySelectorAll('source[data-src]').forEach(source => {
+            source.src = source.dataset.src;
+            source.removeAttribute('data-src');
+            needsLoad = true;
+          });
+          if (needsLoad) {
+            video.preload = 'metadata';
+            video.load();
+          }
+        } else if (!video.paused) {
+          video.pause();
+        }
+      });
+    });
   }
 
   // ── Animaciones de aparición en scroll ─────────────────────
